@@ -2,6 +2,7 @@ package dev.heartbound.storage;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.heartbound.character.instance.CharacterInstance;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -12,14 +13,20 @@ import java.util.Map;
 import java.util.UUID;
 
 public class HeartboundWorldData extends SavedData {
-    // Пока пустые Map. В будущем: Map<UUID, CharacterInstance> и Map<Identifier, UUID>
-    private final Map<UUID, String> instances = new HashMap<>();
-    private final Map<Identifier, UUID> uniquenessRegistry = new HashMap<>();
+    private final Map<UUID, CharacterInstance> instances;
+    private final Map<Identifier, UUID> uniquenessRegistry;
 
     public HeartboundWorldData() {
+        this.instances = new HashMap<>();
+        this.uniquenessRegistry = new HashMap<>();
     }
 
-    public Map<UUID, String> getInstances() {
+    public HeartboundWorldData(Map<UUID, CharacterInstance> instances, Map<Identifier, UUID> uniquenessRegistry) {
+        this.instances = new HashMap<>(instances);
+        this.uniquenessRegistry = new HashMap<>(uniquenessRegistry);
+    }
+
+    public Map<UUID, CharacterInstance> getInstances() {
         return instances;
     }
 
@@ -27,17 +34,26 @@ public class HeartboundWorldData extends SavedData {
         return uniquenessRegistry;
     }
 
-    // Codec пока сериализует только размеры Map (заглушка). Позже заменим на реальные Codec'и.
+    public void putInstance(CharacterInstance instance) {
+        instances.put(instance.getInstanceId(), instance);
+        setDirty();
+    }
+
+    public void registerUnique(Identifier definitionId, UUID instanceId) {
+        uniquenessRegistry.put(definitionId, instanceId);
+        setDirty();
+    }
+
     private static final Codec<HeartboundWorldData> CODEC = RecordCodecBuilder.create(instance ->
-            instance.group(
-                    Codec.INT.fieldOf("instances_count").forGetter(data -> data.instances.size()),
-                    Codec.INT.fieldOf("uniqueness_count").forGetter(data -> data.uniquenessRegistry.size())
-            ).apply(instance, (instancesCount, uniquenessCount) -> {
-                HeartboundWorldData data = new HeartboundWorldData();
-                // Заглушка: реальные данные пока не загружаются
-                return data;
-            })
-    );
+        instance.group(
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, CharacterInstance.CODEC)
+                        .fieldOf("instances")
+                        .forGetter(HeartboundWorldData::getInstances),
+                Codec.unboundedMap(Identifier.CODEC, UUIDUtil.STRING_CODEC)
+                        .fieldOf("uniqueness_registry")
+                        .forGetter(HeartboundWorldData::getUniquenessRegistry)
+        ).apply(instance, HeartboundWorldData::new)
+);
 
     public static final SavedDataType<HeartboundWorldData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("heartbound", "world_data"),

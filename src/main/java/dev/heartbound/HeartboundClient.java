@@ -13,16 +13,26 @@ public final class HeartboundClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             LOGGER.info("Heartbound client: JOIN event fired");
             var registryAccess = client.getConnection().registryAccess();
-            var lookup = registryAccess.lookupOrThrow(HeartboundRegistries.CHARACTER_DEFINITIONS);
-            var elements = lookup.listElements().toList();
-            LOGGER.info("Heartbound client: registry contains {} entries", elements.size());
-            for (var holder : elements) {
+
+            var charLookup = registryAccess.lookupOrThrow(HeartboundRegistries.CHARACTER_DEFINITIONS);
+            var charElements = charLookup.listElements().toList();
+            LOGGER.info("Heartbound client: character_definitions contains {} entries", charElements.size());
+            for (var holder : charElements) {
                 var def = holder.value();
-                // Явно проверяем, что пришло на клиенте
-                String note = def.internalNote();
                 LOGGER.info(
-                    "Heartbound client registry: id={}, displayName={}, internalNote=[{}], isNull={}",
-                    def.id(), def.displayName(), note, note == null
+                        "Heartbound client character: key={}, displayName={}, unique={}, abilities={}",
+                        holder.key().identifier(), def.displayName(), def.unique(), def.abilities()
+                );
+            }
+
+            var testLookup = registryAccess.lookupOrThrow(HeartboundRegistries.TEST_CHARACTER_DEFINITIONS);
+            var testElements = testLookup.listElements().toList();
+            LOGGER.info("Heartbound client: test_character_definitions contains {} entries", testElements.size());
+            for (var holder : testElements) {
+                var def = holder.value();
+                LOGGER.info(
+                        "Heartbound client test character: key={}, displayName={}, internalNote=[{}], isNull={}",
+                        holder.key().identifier(), def.displayName(), def.internalNote(), def.internalNote() == null
                 );
             }
         });

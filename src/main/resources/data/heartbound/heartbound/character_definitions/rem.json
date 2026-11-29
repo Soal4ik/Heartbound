@@ -1,0 +1,26 @@
+{
+    "display_name": "Рем",
+    "unique": true,
+    "personality": "Спокойная, наблюдательная, склонна к анализу",
+    "appearance": "Светлые волосы, голубые глаза, предпочитает простую одежду",
+    "abilities": [
+        "Быстрое чтение",
+        "Точный анализ ситуации"
+    ],
+    "specialization": "Исследователь",
+    "habits": [
+        "Записывать наблюдения в дневник"
+    ],
+    "preferences": [
+        "Тихие места",
+        "Утренний свет"
+    ],
+    "fears": [
+        "Громкие звуки",
+        "Потеря памяти"
+    ],
+    "resource_references": {
+        "body_texture": "heartbound:characters/rem/textures/body.png",
+        "portrait": "heartbound:characters/rem/textures/portrait.png"
+    }
+}
