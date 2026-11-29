@@ -1,0 +1,22 @@
+{
+    "schemaVersion": 1,
+    "id": "heartbound",
+    "version": "${version}",
+    "name": "Heartbound",
+    "description": "A foundation for the Heartbound mod.",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "dev.heartbound.HeartboundMod"
+        ],
+        "client": [
+            "dev.heartbound.HeartboundClient"
+        ]
+    },
+    "depends": {
+        "fabricloader": ">=0.19.5",
+        "minecraft": "~26.3",
+        "java": ">=25",
+        "fabric-api": "*"
+    }
+}

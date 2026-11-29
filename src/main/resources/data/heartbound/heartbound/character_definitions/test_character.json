@@ -1,0 +1,5 @@
+{
+    "id": "test_character",
+    "display_name": "Test Character",
+    "internal_note": "This should NOT reach the client"
+}
