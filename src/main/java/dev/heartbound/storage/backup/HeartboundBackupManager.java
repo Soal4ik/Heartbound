@@ -3,19 +3,14 @@ package dev.heartbound.storage.backup;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import dev.heartbound.HeartboundMod;
 import dev.heartbound.storage.HeartboundInitResult;
 import dev.heartbound.storage.HeartboundWorldData;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtAccounter;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -28,7 +23,6 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -60,9 +54,19 @@ public class HeartboundBackupManager {
         HeartboundWorldData data = init.data();
         UUID worldId = data.getHeartboundWorldId();
         if (worldId == null) {
-            // Защита от неконсистентного состояния (не должно случаться при isUsable()==true,
-            // но проверяем явно, чтобы не создавать бэкап с null-идентификатором).
             HeartboundMod.LOGGER.error("Backup: heartboundWorldId == null при state={}. Бэкап не создан.", init.state());
+            return Optional.empty();
+        }
+
+        // ВАЖНО: Сохраняем игру, чтобы данные из памяти точно попали на диск!
+        // Иначе мы можем скопировать старый (или отсутствующий) файл.
+        HeartboundMod.LOGGER.info("Backup: принудительное сохранение мира перед созданием бэкапа...");
+        server.saveEverything(false, true, true); 
+
+        Path worldRoot = server.getWorldPath(LevelResource.ROOT);
+        Path sourceDataFile = worldRoot.resolve("data").resolve("heartbound").resolve("world_data.dat");
+        if (!Files.exists(sourceDataFile)) {
+            HeartboundMod.LOGGER.error("Backup: исходный world_data.dat не найден на диске: {}", sourceDataFile);
             return Optional.empty();
         }
 
@@ -76,49 +80,16 @@ public class HeartboundBackupManager {
             Files.createDirectories(backupRoot);
             Files.createDirectories(tmpDir);
 
-            // 1. Сериализация из памяти
-            DataResult<Tag> encodeResult = HeartboundWorldData.codec()
-                    .encodeStart(NbtOps.INSTANCE, data);
-            if (encodeResult.result().isEmpty()) {
-                HeartboundMod.LOGGER.error("Backup: encode failed: {}",
-                        encodeResult.error().map(e -> e.message()).orElse("unknown"));
-                deleteDirectory(tmpDir);
-                return Optional.empty();
-            }
-            Tag encodedTag = encodeResult.result().get();
-            if (!(encodedTag instanceof CompoundTag nbt)) {
-                HeartboundMod.LOGGER.error("Backup: encoded tag is not CompoundTag");
-                deleteDirectory(tmpDir);
-                return Optional.empty();
-            }
-
-            // 2. Запись world_data.dat
+            // 1. Копируем реальный файл с диска
             Path dataFile = tmpDir.resolve("world_data.dat");
-            NbtIo.writeCompressed(nbt, dataFile);
+            Files.copy(sourceDataFile, dataFile, StandardCopyOption.COPY_ATTRIBUTES);
 
-            // 3. Обратное чтение и проверка
-            CompoundTag readNbt = NbtIo.readCompressed(dataFile, NbtAccounter.unlimitedHeap());
-            DataResult<HeartboundWorldData> decodeResult = HeartboundWorldData.codec()
-                    .parse(NbtOps.INSTANCE, readNbt);
-            if (decodeResult.result().isEmpty()) {
-                HeartboundMod.LOGGER.error("Backup: decode failed: {}",
-                        decodeResult.error().map(e -> e.message()).orElse("unknown"));
-                deleteDirectory(tmpDir);
-                return Optional.empty();
-            }
-            HeartboundWorldData restored = decodeResult.result().get();
-            if (!restored.getInstances().keySet().equals(data.getInstances().keySet())
-                    || !restored.getUniquenessRegistry().equals(data.getUniquenessRegistry())
-                    || !Optional.ofNullable(restored.getHeartboundWorldId()).equals(Optional.ofNullable(data.getHeartboundWorldId()))) {
-                HeartboundMod.LOGGER.error("Backup: content verification failed");
-                deleteDirectory(tmpDir);
-                return Optional.empty();
-            }
-
-            // 4. SHA-256 и manifest
+            // 2. Считаем SHA-256
             String sha256 = computeSha256(dataFile);
             long size = Files.size(dataFile);
             BackupFileEntry entry = new BackupFileEntry("world_data.dat", size, sha256);
+            
+            // 3. Создаем manifest
             BackupManifest manifest = new BackupManifest(
                     BackupManifest.CURRENT_FORMAT_VERSION,
                     getModVersion(),
@@ -134,7 +105,7 @@ public class HeartboundBackupManager {
                 GSON.toJson(json, writer);
             }
 
-            // 5. Публикация через ATOMIC_MOVE
+            // 4. Публикация через ATOMIC_MOVE
             try {
                 Files.move(tmpDir, finalDir, StandardCopyOption.ATOMIC_MOVE);
             } catch (UnsupportedOperationException | IOException e) {
@@ -143,7 +114,7 @@ public class HeartboundBackupManager {
                 return Optional.empty();
             }
 
-            HeartboundMod.LOGGER.info("Backup created: {} ({} bytes, sha256={})",
+            HeartboundMod.LOGGER.info("Backup created from disk file: {} ({} bytes, sha256={})",
                     finalDir, size, sha256);
             return Optional.of(finalDir);
 

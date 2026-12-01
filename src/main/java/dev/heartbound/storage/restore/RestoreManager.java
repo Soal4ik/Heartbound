@@ -2,6 +2,7 @@ package dev.heartbound.storage.restore;
 
 import dev.heartbound.HeartboundMod;
 import dev.heartbound.storage.HeartboundWorldData;
+import dev.heartbound.storage.HeartboundInitMarker;
 import dev.heartbound.storage.backup.BackupFileEntry;
 import dev.heartbound.storage.backup.BackupManifest;
 import dev.heartbound.storage.restore.RestoreLock.RestoreLockException;
@@ -42,11 +43,13 @@ public final class RestoreManager {
     public RestorePathGuard guard() { return guard; }
 
     public RestoreResult perform(Path backupDir, boolean allowMissingWorldId) {
+        // 1. Проверка существования текущего файла
         if (!guard.worldDataExists() && !allowMissingWorldId) {
             return new RestoreResult.Refused(
                     "world_data.dat missing; user must confirm with allowMissingWorldId=true");
         }
 
+        // 2. Проверка бэкапа
         BackupManifest manifest;
         BackupFileEntry entry;
         try {
@@ -64,6 +67,7 @@ public final class RestoreManager {
             return new RestoreResult.Refused("manifest heartbound_world_id invalid: " + manifest.heartboundWorldId());
         }
 
+        // 3. Проверка ID текущего мира
         if (guard.worldDataExists()) {
             UUID currentWorldId;
             try {
@@ -80,6 +84,7 @@ public final class RestoreManager {
             }
         }
 
+        // 4. Выполнение под блокировкой
         try (RestoreLock lock = RestoreLock.acquire(guard.worldDataRoot())) {
             return doPerform(backupDir, entry, lock);
         } catch (RestoreLockException e) {
@@ -177,6 +182,9 @@ public final class RestoreManager {
             // COMMITTED v5
             writeJournal(txId, 5, RestoreState.COMMITTED, originalExisted,
                     originalSha, expectedNewSha, preRestoreSha, journalSha(txId, 4), ts);
+
+            // Убеждаемся, что маркер инициализации на месте (безопасность для будущих запусков)
+            HeartboundInitMarker.ensureExists(guard.worldDataRoot());
 
             HeartboundMod.LOGGER.info("Restore committed: tx={}, sha={}", txId, publishedSha);
             return new RestoreResult.Success(txId, publishedSha);

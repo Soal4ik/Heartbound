@@ -7,6 +7,7 @@ import dev.heartbound.storage.backup.BackupManifest;
 import dev.heartbound.storage.backup.HeartboundBackupManager;
 import dev.heartbound.storage.restore.RestoreManager;
 import dev.heartbound.storage.restore.RestorePathGuard;
+import dev.heartbound.storage.restore.RestoreRequest;
 import dev.heartbound.storage.restore.RestoreResult;
 import dev.heartbound.storage.restore.RestoreVerifier;
 import net.minecraft.commands.CommandSourceStack;
@@ -32,10 +33,10 @@ public class RestoreCommands {
                                                 StringArgumentType.getString(ctx, "backupDir")))))
                         .then(Commands.literal("perform")
                                 .then(Commands.argument("backupDir", StringArgumentType.greedyString())
-                                        .executes(ctx -> perform(ctx.getSource(),
+                                        .executes(ctx -> requestPerform(ctx.getSource(),
                                                 StringArgumentType.getString(ctx, "backupDir"), false))
                                         .then(Commands.literal("confirm-missing-id")
-                                                .executes(ctx -> perform(ctx.getSource(),
+                                                .executes(ctx -> requestPerform(ctx.getSource(),
                                                         StringArgumentType.getString(ctx, "backupDir"), true)))))
                         .then(Commands.literal("pending")
                                 .executes(ctx -> pending(ctx.getSource())))
@@ -85,16 +86,37 @@ public class RestoreCommands {
         }
     }
 
-    private static int perform(CommandSourceStack source, String backupDirStr, boolean allowMissing) {
+    private static int requestPerform(CommandSourceStack source, String backupDirStr, boolean allowMissing) {
         try {
             Path worldRoot = source.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
-            RestoreManager manager = new RestoreManager(worldRoot);
+            Path dataDir = worldRoot.resolve("data").resolve("heartbound");
+            
+            // 1. Проверяем бэкап ДО создания запроса (чтобы не запрашивать перезапуск зря)
             Path backupDir = Path.of(stripQuotes(backupDirStr));
-            RestoreResult result = manager.perform(backupDir, allowMissing);
-            source.sendSuccess(() -> Component.literal(describe(result)), true);
-            return result instanceof RestoreResult.Success ? 1 : 0;
+            BackupManifest manifest = RestoreVerifier.readManifest(backupDir);
+            var entry = RestoreVerifier.worldDataEntry(manifest);
+            RestoreVerifier.verifyBackupWorldData(backupDir, entry);
+            
+            // 2. Проверяем, что ID совпадает (если файл существует)
+            if (Files.exists(dataDir.resolve("world_data.dat"))) {
+                UUID currentId = HeartboundWorldDataProvider.getWorldIdOrNull(source.getServer());
+                if (currentId != null && !currentId.toString().equals(manifest.heartboundWorldId())) {
+                    source.sendFailure(Component.literal(
+                            "Ошибка: бэкап принадлежит другому миру (ID не совпадает)."));
+                    return 0;
+                }
+            }
+
+            // 3. Создаем запрос
+            RestoreRequest req = new RestoreRequest(backupDir.toAbsolutePath().toString(), allowMissing);
+            RestoreRequest.save(dataDir, req);
+            
+            source.sendSuccess(() -> Component.literal(
+                    "Запрос на восстановление принят. Файл будет заменен при СЛЕДУЮЩЕМ запуске сервера. "
+                            + "Пожалуйста, выйдите из мира и запустите его снова."), true);
+            return 1;
         } catch (Exception e) {
-            source.sendFailure(Component.literal("perform failed: " + e.getMessage()));
+            source.sendFailure(Component.literal("perform request failed: " + e.getMessage()));
             return 0;
         }
     }
@@ -119,10 +141,6 @@ public class RestoreCommands {
         }
     }
 
-    /**
-     * Прототип публикации: работает в отдельном тестовом каталоге внутри worldDataRoot.
-     * НЕ трогает настоящий world_data.dat.
-     */
     private static int probe(CommandSourceStack source) {
         try {
             Path worldRoot = source.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);

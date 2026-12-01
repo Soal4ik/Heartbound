@@ -7,11 +7,17 @@ import dev.heartbound.command.RestoreCommands;
 import dev.heartbound.storage.HeartboundInitResult;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import dev.heartbound.storage.backup.HeartboundBackupManager;
+import dev.heartbound.storage.restore.RestoreManager;
+import dev.heartbound.storage.restore.RestoreRequest;
+import dev.heartbound.storage.restore.RestoreResult;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
 
 public final class HeartboundMod implements ModInitializer {
     public static final String MOD_ID = "heartbound";
@@ -29,6 +35,38 @@ public final class HeartboundMod implements ModInitializer {
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            // 1. ПРОВЕРКА ОТЛОЖЕННОГО ВОССТАНОВЛЕНИЯ (до инициализации данных)
+            try {
+                Path worldRoot = server.getWorldPath(LevelResource.ROOT);
+                Path dataDir = worldRoot.resolve("data").resolve("heartbound");
+                
+                RestoreRequest req = RestoreRequest.load(dataDir);
+                if (req != null) {
+                    LOGGER.info("Heartbound: обнаружен отложенный запрос на восстановление. Выполняю...");
+                    try {
+                        RestoreManager manager = new RestoreManager(worldRoot);
+                        Path backupDir = Path.of(req.backupPath);
+                        RestoreResult result = manager.perform(backupDir, req.allowMissingWorldId);
+                        
+                        if (result instanceof RestoreResult.Success) {
+    LOGGER.info("Heartbound: отложенное восстановление успешно завершено.");
+    RestoreRequest.clear(dataDir);
+} else if (result instanceof RestoreResult.AlreadyMatches) {
+    LOGGER.info("Heartbound: восстановление не требуется, данные уже актуальны.");
+    RestoreRequest.clear(dataDir);
+} else {
+    LOGGER.error("Heartbound: ошибка отложенного восстановления. Результат: {}", result);
+    // Файл-запрос НЕ удаляем, чтобы администратор мог разобраться.
+}
+                    } catch (Exception e) {
+                        LOGGER.error("Heartbound: исключение при выполнении отложенного восстановления", e);
+                    }
+                }
+            } catch (Exception e) {
+                LOGGER.error("Heartbound: не удалось проверить наличие отложенного запроса", e);
+            }
+
+            // 2. СТАНДАРТНАЯ ИНИЦИАЛИЗАЦИЯ
             HeartboundInitResult init = HeartboundWorldDataProvider.getInitResult(server);
             if (!init.isUsable()) {
                 LOGGER.error(
