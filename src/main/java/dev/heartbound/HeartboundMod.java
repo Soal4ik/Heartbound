@@ -2,6 +2,7 @@ package dev.heartbound;
 
 import dev.heartbound.command.BackupCommands;
 import dev.heartbound.command.HeartboundCommands;
+import dev.heartbound.command.RestoreCommands;
 import dev.heartbound.storage.HeartboundWorldData;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import dev.heartbound.storage.backup.HeartboundBackupManager;
@@ -22,6 +23,7 @@ public final class HeartboundMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             HeartboundCommands.register(dispatcher);
             BackupCommands.register(dispatcher);
+            RestoreCommands.register(dispatcher);
         });
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {

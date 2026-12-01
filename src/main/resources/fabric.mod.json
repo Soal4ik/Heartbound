@@ -4,6 +4,7 @@
     "version": "${version}",
     "name": "Heartbound",
     "description": "A foundation for the Heartbound mod.",
+    "icon": "assets/heartbound/icon.png",
     "environment": "*",
     "entrypoints": {
         "main": [
