@@ -18,18 +18,29 @@ public class HeartboundWorldData extends SavedData {
     private final Map<Identifier, UUID> uniquenessRegistry;
     private UUID heartboundWorldId;
 
+    /**
+     * Runtime-флаг (не сериализуется): true, если объект создан Codec'ом при чтении файла.
+     * Ложь — для фабричного объекта, созданного HeartboundWorldData::new.
+     * Нужен, чтобы отличать "файл прочитан" от "файл отсутствовал/не прочитан".
+     */
+    private final boolean loadedFromDisk;
+
+    /** Конструктор фабрики по умолчанию (новый мир). loadedFromDisk = false. */
     public HeartboundWorldData() {
         this.instances = new HashMap<>();
         this.uniquenessRegistry = new HashMap<>();
         this.heartboundWorldId = null;
+        this.loadedFromDisk = false;
     }
 
+    /** Конструктор Codec'а: вызывается только при успешном чтении файла. loadedFromDisk = true. */
     public HeartboundWorldData(Map<UUID, CharacterInstance> instances,
                                Map<Identifier, UUID> uniquenessRegistry,
                                Optional<UUID> heartboundWorldId) {
         this.instances = new HashMap<>(instances);
         this.uniquenessRegistry = new HashMap<>(uniquenessRegistry);
         this.heartboundWorldId = heartboundWorldId.orElse(null);
+        this.loadedFromDisk = true;
     }
 
     public Map<UUID, CharacterInstance> getInstances() {
@@ -44,6 +55,20 @@ public class HeartboundWorldData extends SavedData {
         return heartboundWorldId;
     }
 
+    public boolean hasWorldId() {
+        return heartboundWorldId != null;
+    }
+
+    public boolean isLoadedFromDisk() {
+        return loadedFromDisk;
+    }
+
+    /**
+     * Генерирует heartboundWorldId, если его нет. Помечает данные изменёнными.
+     *
+     * ВАЖНО: вызывать ТОЛЬКО при явном создании нового мира (ситуация A).
+     * НЕ вызывать из пути загрузки существующих данных.
+     */
     public void ensureWorldId() {
         if (this.heartboundWorldId == null) {
             this.heartboundWorldId = UUID.randomUUID();

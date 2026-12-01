@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.heartbound.HeartboundRegistries;
 import dev.heartbound.character.instance.CharacterInstance;
 import dev.heartbound.character.instance.InstanceManager;
+import dev.heartbound.storage.HeartboundWorldData;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -20,7 +21,13 @@ public class HeartboundCommands {
                                         .executes(ctx -> {
                                             Identifier defId = ctx.getArgument("definitionId", Identifier.class);
                                             var server = ctx.getSource().getServer();
-                                            var data = HeartboundWorldDataProvider.get(server);
+                                            HeartboundWorldData data = HeartboundWorldDataProvider.getOrNull(server);
+                                            if (data == null) {
+                                                ctx.getSource().sendFailure(Component.literal(
+                                                        "Heartbound не инициализирован (см. /heartbound status). "
+                                                                + "Создание экземпляров недоступно."));
+                                                return 0;
+                                            }
                                             var manager = new InstanceManager(data, server.registryAccess());
 
                                             var existing = manager.getUnique(defId);
@@ -52,7 +59,13 @@ public class HeartboundCommands {
                         .then(Commands.literal("list")
                                 .executes(ctx -> {
                                     var server = ctx.getSource().getServer();
-                                    var data = HeartboundWorldDataProvider.get(server);
+                                    HeartboundWorldData data = HeartboundWorldDataProvider.getOrNull(server);
+                                    if (data == null) {
+                                        ctx.getSource().sendFailure(Component.literal(
+                                                "Heartbound не инициализирован (см. /heartbound status). "
+                                                        + "Список экземпляров недоступен."));
+                                        return 0;
+                                    }
                                     var instances = data.getInstances();
 
                                     if (instances.isEmpty()) {

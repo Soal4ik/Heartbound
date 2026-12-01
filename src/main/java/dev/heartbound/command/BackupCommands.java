@@ -38,7 +38,16 @@ public class BackupCommands {
                         .then(Commands.literal("list")
                                 .executes(ctx -> {
                                     var server = ctx.getSource().getServer();
-                                    UUID worldId = HeartboundWorldDataProvider.getWorldId(server);
+                                    UUID worldId = HeartboundWorldDataProvider.getWorldIdOrNull(server);
+                                    if (worldId == null) {
+                                        ctx.getSource().sendSuccess(
+                                                () -> Component.literal(
+                                                        "Heartbound не инициализирован (см. /heartbound status). "
+                                                                + "Список бэкапов недоступен без worldId."),
+                                                false
+                                        );
+                                        return 0;
+                                    }
                                     List<Path> backups = HeartboundBackupManager.listBackups(worldId);
                                     if (backups.isEmpty()) {
                                         ctx.getSource().sendSuccess(

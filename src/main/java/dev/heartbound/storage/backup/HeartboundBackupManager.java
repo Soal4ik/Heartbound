@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import dev.heartbound.HeartboundMod;
+import dev.heartbound.storage.HeartboundInitResult;
 import dev.heartbound.storage.HeartboundWorldData;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import net.fabricmc.loader.api.FabricLoader;
@@ -48,8 +49,22 @@ public class HeartboundBackupManager {
     }
 
     public static Optional<Path> createBackup(MinecraftServer server) {
-        UUID worldId = HeartboundWorldDataProvider.getWorldId(server);
-        HeartboundWorldData data = HeartboundWorldDataProvider.get(server);
+        // Безопасное получение данных: бэкап невозможен, если Heartbound не инициализирован.
+        HeartboundInitResult init = HeartboundWorldDataProvider.getInitResult(server);
+        if (!init.isUsable()) {
+            HeartboundMod.LOGGER.error(
+                    "Backup: HeartboundWorldData недоступен (state={}, message={}). Бэкап не создан.",
+                    init.state(), init.message());
+            return Optional.empty();
+        }
+        HeartboundWorldData data = init.data();
+        UUID worldId = data.getHeartboundWorldId();
+        if (worldId == null) {
+            // Защита от неконсистентного состояния (не должно случаться при isUsable()==true,
+            // но проверяем явно, чтобы не создавать бэкап с null-идентификатором).
+            HeartboundMod.LOGGER.error("Backup: heartboundWorldId == null при state={}. Бэкап не создан.", init.state());
+            return Optional.empty();
+        }
 
         Path backupRoot = getBackupRoot(worldId);
         Instant now = Instant.now();

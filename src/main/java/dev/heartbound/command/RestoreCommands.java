@@ -47,7 +47,13 @@ public class RestoreCommands {
 
     private static int list(CommandSourceStack source) {
         try {
-            UUID worldId = HeartboundWorldDataProvider.getWorldId(source.getServer());
+            UUID worldId = HeartboundWorldDataProvider.getWorldIdOrNull(source.getServer());
+            if (worldId == null) {
+                source.sendSuccess(() -> Component.literal(
+                        "Heartbound не инициализирован (см. /heartbound status). "
+                                + "Список бэкапов недоступен без worldId."), false);
+                return 0;
+            }
             List<Path> backups = HeartboundBackupManager.listBackups(worldId);
             if (backups.isEmpty()) {
                 source.sendSuccess(() -> Component.literal("Бэкапов нет"), false);
