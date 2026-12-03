@@ -1,50 +1,83 @@
 package dev.heartbound.client.renderer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.heartbound.client.model.RemEntityModel;
 import dev.heartbound.entity.HeartboundCharacterEntity;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.resources.Identifier;
 
-public class CharacterRenderer extends EntityRenderer<HeartboundCharacterEntity, EntityRenderState> {
+public class CharacterRenderer
+        extends EntityRenderer<HeartboundCharacterEntity, CharacterRenderState> {
 
-    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("heartbound", "textures/entity/rem.png");
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(
+                    "heartbound",
+                    "textures/entity/rem.png"
+            );
+
     private final RemEntityModel model;
 
     public CharacterRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.model = new RemEntityModel(context.bakeLayer(RemEntityModel.LAYER_LOCATION));
+
+        this.model = new RemEntityModel(
+                context.bakeLayer(RemEntityModel.LAYER_LOCATION)
+        );
     }
 
     @Override
-    public EntityRenderState createRenderState() {
-        return new EntityRenderState();
+    public CharacterRenderState createRenderState() {
+        return new CharacterRenderState();
     }
 
     @Override
-    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
+    public void extractRenderState(
+            HeartboundCharacterEntity entity,
+            CharacterRenderState state,
+            float partialTicks
+    ) {
+        super.extractRenderState(entity, state, partialTicks);
+
+        state.yRot = entity.getYRot();
+        state.walkPhase = entity.tickCount + partialTicks;
+
+        // Чем быстрее движется сущность, тем заметнее шаг.
+        // Ограничиваем амплитуду, чтобы анимация не разгонялась чрезмерно.
+        state.walkAmount = Math.min(
+                1.0F,
+                (float) entity.getDeltaMovement().horizontalDistance() * 4.0F
+        );
+    }
+
+    @Override
+    public void submit(
+            CharacterRenderState state,
+            PoseStack poseStack,
+            SubmitNodeCollector collector,
+            CameraRenderState cameraState
+    ) {
         super.submit(state, poseStack, collector, cameraState);
 
         poseStack.pushPose();
-        
-        // В Minecraft координата Y=0 у сущности находится на уровне ног.
-        // Голова модели в Blockbench находится на Y = -37 (в пикселях), что равно -37/16 = -2.3 блока.
-        // Нам нужно поднять модель, чтобы ноги оказались на земле (Y=0).
-        // Обычно для моделей с высотой 32 пикселя (2 блока) смещение равно 1.5 блока вниз.
-        // Поэкспериментируем с масштабом и смещением.
-        
-        // Масштаб: Blockbench модель часто больше, чем 1 блок. 
-        // Если он гигантский, можно поставить poseStack.scale(0.0625f, 0.0625f, 0.0625f) (деление на 16).
-        // Но в 26.3, если модель верная, scale не нужен. Оставим 1.0f.
-        poseStack.scale(1.0f, 1.0f, 1.0f);
 
-        // Смещение вниз, чтобы ноги касались земли
-        poseStack.translate(0.0, -1.5, 0.0);
+        // Поворот вслед за сущностью.
+        poseStack.rotateDegrees(Axis.YP, -state.yRot);
+
+        // Коррекция направления модели из Blockbench.
+        poseStack.rotateDegrees(Axis.YP, 180.0F);
+
+        // Текущая коррекция перевёрнутой модели.
+        poseStack.rotateDegrees(Axis.ZP, 180.0F);
+
+        poseStack.scale(0.45F, 0.45F, 0.45F);
+        poseStack.translate(0.0, -1.75, 0.0);
+
+        this.model.setupAnim(state);
 
         collector.submitModel(
                 this.model,

@@ -11,16 +11,24 @@ import net.minecraft.world.entity.MobCategory;
 
 public final class HeartboundEntityTypes {
 
-    public static final Identifier CHARACTER_ID = Identifier.fromNamespaceAndPath(HeartboundMod.MOD_ID, "character");
-    public static final ResourceKey<EntityType<?>> CHARACTER_KEY = ResourceKey.create(Registries.ENTITY_TYPE, CHARACTER_ID);
+    public static final Identifier CHARACTER_ID =
+            Identifier.fromNamespaceAndPath(HeartboundMod.MOD_ID, "character");
 
-    public static final EntityType<HeartboundCharacterEntity> CHARACTER = Registry.register(
-            BuiltInRegistries.ENTITY_TYPE,
-            CHARACTER_KEY,
-            EntityType.Builder.<HeartboundCharacterEntity>of(HeartboundCharacterEntity::new, MobCategory.MISC)
-                    .sized(0.6f, 1.8f)
-                    .build(CHARACTER_KEY)
-    );
+    public static final ResourceKey<EntityType<?>> CHARACTER_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, CHARACTER_ID);
+
+    public static final EntityType<HeartboundCharacterEntity> CHARACTER =
+            Registry.register(
+                    BuiltInRegistries.ENTITY_TYPE,
+                    CHARACTER_KEY,
+                    EntityType.Builder
+                            .<HeartboundCharacterEntity>of(
+                                    HeartboundCharacterEntity::new,
+                                    MobCategory.MISC
+                            )
+                            .sized(0.6f, 1.8f)
+                            .build(CHARACTER_KEY)
+            );
 
     private HeartboundEntityTypes() {
     }
