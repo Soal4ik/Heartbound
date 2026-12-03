@@ -1,7 +1,12 @@
 package dev.heartbound;
 
+import dev.heartbound.client.model.RemEntityModel;
+import dev.heartbound.client.renderer.CharacterRenderer;
+import dev.heartbound.entity.HeartboundEntityTypes;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,6 +15,19 @@ public final class HeartboundClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // 1. Регистрация слоя модели (чтобы Blockbench-модель загрузилась)
+        ModelLayerRegistry.registerModelLayer(
+        RemEntityModel.LAYER_LOCATION,
+        RemEntityModel::createBodyLayer
+        );
+
+        // 2. Регистрация рендерера
+        EntityRendererRegistry.register(
+                HeartboundEntityTypes.CHARACTER,
+                CharacterRenderer::new
+        );
+
+        // 3. Логика отладки (оставляем)
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             LOGGER.info("Heartbound client: JOIN event fired");
             var registryAccess = client.getConnection().registryAccess();
