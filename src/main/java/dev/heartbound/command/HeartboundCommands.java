@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import dev.heartbound.character.instance.CharacterInstance;
 import dev.heartbound.character.instance.InstanceManager;
 import dev.heartbound.entity.CharacterPresenceManager;
+import dev.heartbound.entity.HeartboundCharacterEntity;
 import dev.heartbound.storage.HeartboundWorldData;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import net.minecraft.commands.CommandSourceStack;
@@ -13,6 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -132,6 +134,37 @@ public class HeartboundCommands {
                                             }
                                         })
                                 )
+                        )
+                        .then(Commands.literal("revive")
+                                .executes(ctx -> {
+                                    var source = ctx.getSource();
+                                    var player = source.getPlayerOrException();
+
+                                    if (!(player.level() instanceof ServerLevel level)) {
+                                        source.sendFailure(Component.literal("Ошибка уровня."));
+                                        return 0;
+                                    }
+
+                                    List<HeartboundCharacterEntity> targets = level.getEntitiesOfClass(
+                                            HeartboundCharacterEntity.class,
+                                            player.getBoundingBox().inflate(32.0D),
+                                            character -> !character.isNormal()
+                                    );
+
+                                    if (targets.isEmpty()) {
+                                        source.sendFailure(Component.literal(
+                                                "Рядом нет персонажа без сознания."));
+                                        return 0;
+                                    }
+
+                                    for (HeartboundCharacterEntity character : targets) {
+                                        character.revive();
+                                    }
+
+                                    source.sendSuccess(() -> Component.literal(
+                                            "Восстановлено персонажей: " + targets.size()), true);
+                                    return targets.size();
+                                })
                         )
                 )
         );

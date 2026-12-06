@@ -20,7 +20,8 @@
         "Потеря памяти"
     ],
     "resource_references": {
-        "body_texture": "heartbound:characters/rem/textures/body.png",
+        "model": "heartbound:character/rem",
+        "texture": "heartbound:textures/entity/rem.png",
         "portrait": "heartbound:characters/rem/textures/portrait.png"
     }
 }

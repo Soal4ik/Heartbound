@@ -4,7 +4,11 @@ import dev.heartbound.command.BackupCommands;
 import dev.heartbound.command.HeartboundCommands;
 import dev.heartbound.command.HeartboundStatusCommand;
 import dev.heartbound.command.RestoreCommands;
+import dev.heartbound.entity.HeartboundCharacterEntity;
 import dev.heartbound.entity.HeartboundEntityTypes;
+import dev.heartbound.network.CharacterMenuOpenPayload;
+import dev.heartbound.network.CharacterOrder;
+import dev.heartbound.network.CharacterOrderPayload;
 import dev.heartbound.storage.HeartboundInitResult;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import dev.heartbound.storage.backup.HeartboundBackupManager;
@@ -14,6 +18,11 @@ import dev.heartbound.storage.restore.RestoreResult;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +37,44 @@ public final class HeartboundMod implements ModInitializer {
     public void onInitialize() {
         HeartboundRegistries.initialize();
         HeartboundEntityTypes.initialize(); // <-- Инициализация сущностей
+
+        // Без зарегистрированных атрибутов LivingEntity не сможет быть создан.
+        FabricDefaultAttributeRegistry.register(
+                HeartboundEntityTypes.CHARACTER,
+                HeartboundCharacterEntity.createAttributes()
+        );
+
+        // Приказы из меню персонажа.
+        PayloadTypeRegistry.serverboundPlay().register(CharacterOrderPayload.TYPE, CharacterOrderPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CharacterMenuOpenPayload.TYPE, CharacterMenuOpenPayload.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(CharacterOrderPayload.TYPE, (payload, context) -> {
+            ServerPlayer player = context.player();
+            if (!(player.level() instanceof ServerLevel level)) {
+                return;
+            }
+
+            level.getServer().execute(() -> {
+                if (!(level.getEntity(payload.entityId()) instanceof HeartboundCharacterEntity character)) {
+                    return;
+                }
+
+                // Серверная проверка владельца и состояния — клиенту не доверяем.
+                if (!character.isOwnedBy(player) || !character.isNormal()) {
+                    return;
+                }
+
+                int index = payload.order();
+                if (index < 0 || index >= CharacterOrder.values().length) {
+                    return;
+                }
+
+                CharacterOrder order = CharacterOrder.values()[index];
+                character.setOrderState(order == CharacterOrder.FOLLOW
+                        ? HeartboundCharacterEntity.OrderState.FOLLOW
+                        : HeartboundCharacterEntity.OrderState.STAY);
+            });
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             HeartboundCommands.register(dispatcher);

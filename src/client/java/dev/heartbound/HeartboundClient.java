@@ -1,12 +1,14 @@
 package dev.heartbound;
 
-import dev.heartbound.client.model.RemEntityModel;
+import dev.heartbound.client.gui.character.CharacterMenuScreen;
 import dev.heartbound.client.renderer.CharacterRenderer;
+import dev.heartbound.entity.HeartboundCharacterEntity;
 import dev.heartbound.entity.HeartboundEntityTypes;
+import dev.heartbound.network.CharacterMenuOpenPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,19 +17,27 @@ public final class HeartboundClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // 1. Регистрация слоя модели (чтобы Blockbench-модель загрузилась)
-        ModelLayerRegistry.registerModelLayer(
-        RemEntityModel.LAYER_LOCATION,
-        RemEntityModel::createBodyLayer
+        ClientPlayNetworking.registerGlobalReceiver(CharacterMenuOpenPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> {
+                    var level = context.client().level;
+                    if (level != null
+                            && level.getEntity(payload.entityId()) instanceof HeartboundCharacterEntity character) {
+                        context.client().setScreenAndShow(new CharacterMenuScreen(
+                                character.getUUID(),
+                                character.getId(),
+                                character.getDefinitionId()
+                        ));
+                    }
+                })
         );
 
-        // 2. Регистрация рендерера
+        // Регистрация GeckoLib-рендерера персонажей
         EntityRendererRegistry.register(
                 HeartboundEntityTypes.CHARACTER,
                 CharacterRenderer::new
         );
 
-        // 3. Логика отладки (оставляем)
+        // Логика отладки (оставляем)
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             LOGGER.info("Heartbound client: JOIN event fired");
             var registryAccess = client.getConnection().registryAccess();
