@@ -7,6 +7,9 @@ import dev.heartbound.command.RestoreCommands;
 import dev.heartbound.entity.HeartboundCharacterEntity;
 import dev.heartbound.entity.HeartboundEntityTypes;
 import dev.heartbound.network.CharacterMenuOpenPayload;
+import dev.heartbound.network.SceneEndPayload;
+import dev.heartbound.network.SceneStartPayload;
+import dev.heartbound.scene.SceneManager;
 import dev.heartbound.network.CharacterOrder;
 import dev.heartbound.network.CharacterOrderPayload;
 import dev.heartbound.storage.HeartboundInitResult;
@@ -47,6 +50,10 @@ public final class HeartboundMod implements ModInitializer {
         // Приказы из меню персонажа.
         PayloadTypeRegistry.serverboundPlay().register(CharacterOrderPayload.TYPE, CharacterOrderPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(CharacterMenuOpenPayload.TYPE, CharacterMenuOpenPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SceneStartPayload.TYPE, SceneStartPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SceneEndPayload.TYPE, SceneEndPayload.CODEC);
+
+        SceneManager.register();
 
         ServerPlayNetworking.registerGlobalReceiver(CharacterOrderPayload.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();

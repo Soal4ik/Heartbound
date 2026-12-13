@@ -1,0 +1,7 @@
+{
+    "id": "heartbound:test_gesture",
+    "rescue": false,
+    "duration_ticks": 34,
+    "companion_clip": "animation.heartbound.rem.test_gesture",
+    "player_clip": "heartbound:test_gesture_player"
+}

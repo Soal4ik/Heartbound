@@ -1,3 +1,6 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
@@ -19,6 +22,11 @@ loom {
 }
 
 repositories {
+    maven {
+        name = 'Redlance'
+        url = 'https://repo.redlance.org/public'
+    }
+
     exclusiveContent {
         forRepository {
             maven {
@@ -35,9 +43,66 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     implementation "com.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}"
+
+    implementation("com.zigythebird.playeranim:PlayerAnimationLib:${project.pal_version}") {
+        capabilities {
+            requireCapability("com.zigythebird.playeranim:PlayerAnimationLib-26.3-fabric")
+        }
+    }
+}
+
+def generatedAnimations = layout.buildDirectory.dir('generated/heartbound-animations')
+
+def mergeHeartboundAnimations = tasks.register('mergeHeartboundAnimations') {
+    inputs.files(fileTree('src/main/resources/assets/heartbound/animations') {
+        include '**/*.animation.json'
+    })
+    outputs.dir(generatedAnimations)
+
+    doLast {
+        def merged = [:]
+        def formatVersion = '1.8.0'
+
+        fileTree('src/main/resources/assets/heartbound/animations') {
+            include '**/*.animation.json'
+        }.files.sort { it.path }.each { file ->
+            try {
+                def json = new JsonSlurper().parse(file)
+                json.animations?.each { key, value ->
+                    if (merged.containsKey(key)) {
+                        throw new GradleException("Duplicate animation clip '${key}' in ${file}")
+                    }
+                    merged[key] = value
+                }
+                if (json.format_version) {
+                    formatVersion = json.format_version
+                }
+            } catch (GradleException e) {
+                throw e
+            } catch (Exception e) {
+                logger.warn("Heartbound: skipping invalid animation file ${file}: ${e.message}")
+            }
+        }
+
+        if (merged.isEmpty()) {
+            throw new GradleException('No valid animation files found under assets/heartbound/animations')
+        }
+
+        def output = generatedAnimations.get()
+                .file('assets/heartbound/geckolib/animations/character/rem.animation.json')
+                .asFile
+        output.parentFile.mkdirs()
+        output.text = JsonOutput.prettyPrint(JsonOutput.toJson([
+                format_version: formatVersion,
+                animations    : merged
+        ])) + '\n'
+        logger.lifecycle("Heartbound: merged ${merged.size()} animation clips")
+    }
 }
 
 processResources {
+    dependsOn mergeHeartboundAnimations
+    from(generatedAnimations)
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') {
         expand 'version': project.version

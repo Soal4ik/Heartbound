@@ -1,0 +1,837 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "test_gesture_player": {
+      "loop": false,
+      "animation_length": 1.66667,
+      "bones": {
+        "torso": {
+          "position": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                0,
+                -3,
+                -10
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                0,
+                0,
+                -3
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                -2,
+                -7
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                0,
+                -3,
+                -10
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                -2,
+                -7
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                0,
+                0,
+                -3
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          },
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                37.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                12.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                30,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                37.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                30,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                12.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          }
+        },
+        "head": {
+          "position": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          },
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                -6.9014,
+                10.8036,
+                -6.3253
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                2.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                -6.9014,
+                10.8036,
+                -6.3253
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                2.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          }
+        },
+        "left_arm": {
+          "position": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                0,
+                0,
+                1
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                0,
+                0,
+                1
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          }
+        },
+        "right_arm": {
+          "position": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                0,
+                1,
+                -1
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                0,
+                1,
+                0.33344
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.75": {
+              "vector": [
+                0,
+                1,
+                -1
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          },
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                -80.7192,
+                -13.9955,
+                14.4326
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                -41.31303,
+                -9.33041,
+                9.62181
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                -73.2192,
+                -13.9955,
+                14.4326
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                -80.7192,
+                -13.9955,
+                14.4326
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                -73.2192,
+                -13.9955,
+                14.4326
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.125": {
+              "vector": [
+                -76.59014,
+                -12.9958,
+                13.4017
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.20833": {
+              "vector": [
+                -68.33316,
+                -10.9965,
+                11.3399
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                -59.2796,
+                -9.99675,
+                10.30893
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          }
+        },
+        "left_leg": {
+          "position": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                0,
+                3,
+                8
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                0,
+                0,
+                2.33333
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                2,
+                6
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                0,
+                3,
+                8.33336
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.75": {
+              "vector": [
+                0,
+                3,
+                8
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                2,
+                5.66664
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.125": {
+              "vector": [
+                0,
+                1.49997,
+                4.99994
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                0,
+                0,
+                2.23077
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          },
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                -55,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                -4.1666,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                -17.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                -44.9992,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.75": {
+              "vector": [
+                -55,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                -27.5008,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.125": {
+              "vector": [
+                -13.12474,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                -2.8846,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          }
+        },
+        "right_leg": {
+          "position": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                0,
+                3,
+                8
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                0,
+                0,
+                1.88888
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                0,
+                2,
+                5.33333
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                0,
+                3,
+                8.11112
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.75": {
+              "vector": [
+                0,
+                3,
+                8
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                0,
+                2,
+                5.24999
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                0,
+                0,
+                1.75
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          },
+          "rotation": {
+            "0": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1": {
+              "vector": [
+                -22.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.125": {
+              "vector": [
+                -13.74997,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.41667": {
+              "vector": [
+                -10.8332,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.625": {
+              "vector": [
+                -20,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.70833": {
+              "vector": [
+                -24.1668,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "0.75": {
+              "vector": [
+                -22.5,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.08333": {
+              "vector": [
+                -18.84598,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.25": {
+              "vector": [
+                -9.03839,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.54167": {
+              "vector": [
+                -13.74997,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            },
+            "1.66667": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear"
+            }
+          }
+        }
+      }
+    }
+  }
+}

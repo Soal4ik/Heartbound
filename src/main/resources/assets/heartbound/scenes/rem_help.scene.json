@@ -1,0 +1,7 @@
+{
+    "id": "heartbound:rem_help",
+    "rescue": true,
+    "duration_ticks": 34,
+    "companion_clip": "animation.heartbound.rem.scene_test",
+    "player_clip": "heartbound:rem_help_player"
+}

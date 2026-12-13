@@ -41,7 +41,9 @@ public class FollowOwnerGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!this.mob.isNormal() || this.mob.getOrderState() != HeartboundCharacterEntity.OrderState.FOLLOW) {
+        if (!this.mob.isNormal()
+                || this.mob.isInScene()
+                || this.mob.getOrderState() != HeartboundCharacterEntity.OrderState.FOLLOW) {
             return false;
         }
         ServerPlayer owner = this.mob.getOwnerServerPlayer();
@@ -50,7 +52,9 @@ public class FollowOwnerGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (!this.mob.isNormal() || this.mob.getOrderState() != HeartboundCharacterEntity.OrderState.FOLLOW) {
+        if (!this.mob.isNormal()
+                || this.mob.isInScene()
+                || this.mob.getOrderState() != HeartboundCharacterEntity.OrderState.FOLLOW) {
             return false;
         }
         ServerPlayer owner = this.mob.getOwnerServerPlayer();

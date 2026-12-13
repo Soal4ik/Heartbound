@@ -10,6 +10,7 @@ import com.geckolib.util.GeckoLibUtil;
 import dev.heartbound.HeartboundMod;
 import dev.heartbound.entity.ai.FollowOwnerGoal;
 import dev.heartbound.network.CharacterMenuOpenPayload;
+import dev.heartbound.scene.SceneManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -77,12 +78,16 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
     private static final EntityDataAccessor<Byte> DATA_ORDER =
             SynchedEntityData.defineId(HeartboundCharacterEntity.class, EntityDataSerializers.BYTE);
 
+    /** Клип совместной сцены; пустая строка — обычное поведение. */
+    private static final EntityDataAccessor<String> DATA_SCENE_CLIP =
+            SynchedEntityData.defineId(HeartboundCharacterEntity.class, EntityDataSerializers.STRING);
+
     private static final String ANIMATION_SUFFIX_IDLE = ".idle";
     private static final String ANIMATION_SUFFIX_WALK = ".walk";
     private static final String ANIMATION_SUFFIX_RUN = ".run";
     private static final String ANIMATION_SUFFIX_HURT = ".hurt";
     private static final String ANIMATION_SUFFIX_UNCONSCIOUS = ".unconscious";
-    private static final String ANIMATION_SUFFIX_GOTUP = ".gotup";
+    private static final String ANIMATION_SUFFIX_RECOVERY = ".recovery";
 
     public static final double WALK_SPEED_MODIFIER = 0.7D;
     public static final double RUN_SPEED_MODIFIER = 1.0D;
@@ -95,7 +100,7 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
     private static final float HEAD_TURN_SPEED = 6.0F;
 
     /** Длительность состояния GETTING_UP в тиках. */
-    private static final int GETTING_UP_TICKS = 10;
+    private static final int GETTING_UP_TICKS = 20;
 
     private static final double MOVEMENT_EPSILON_SQR = 1.0E-4;
 
@@ -111,6 +116,8 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
 
     private String animationPrefix = null;
     private AnimationSet animationSet = null;
+    private RawAnimation sceneAnimation = null;
+    private String sceneAnimationClip = "";
 
     private boolean runIntent = false;
     private int gettingUpTicks = 0;
@@ -163,11 +170,14 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
                     AnimationSet current = entity.animations();
 
                     ConsciousnessState consciousness = entity.getConsciousnessState();
-                    if (consciousness == ConsciousnessState.UNCONSCIOUS) {
-                        return state.setAndContinue(current.unconscious());
+                    if (entity.isInScene()) {
+                        return state.setAndContinue(entity.sceneAnimation());
                     }
                     if (consciousness == ConsciousnessState.GETTING_UP) {
-                        return state.setAndContinue(current.gotup());
+                        return state.setAndContinue(current.recovery());
+                    }
+                    if (consciousness == ConsciousnessState.UNCONSCIOUS) {
+                        return state.setAndContinue(current.unconscious());
                     }
 
                     if (state.controller().isPlayingTriggeredAnimation()) {
@@ -185,6 +195,39 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
         ).receiveTriggeredAnimations().triggerableAnim("hurt", animations.hurt()));
     }
 
+    public boolean isInScene() {
+        return !this.entityData.get(DATA_SCENE_CLIP).isEmpty();
+    }
+
+    public String getSceneClip() {
+        return this.entityData.get(DATA_SCENE_CLIP);
+    }
+
+    public void startScene(String clip) {
+        this.entityData.set(DATA_SCENE_CLIP, clip == null ? "" : clip);
+        this.sceneAnimation = null;
+        this.sceneAnimationClip = "";
+        this.getNavigation().stop();
+        this.setWalking(false);
+        this.setRunning(false);
+        this.setDeltaMovement(0.0D, this.getDeltaMovement().y, 0.0D);
+    }
+
+    public void endScene() {
+        this.entityData.set(DATA_SCENE_CLIP, "");
+        this.sceneAnimation = null;
+        this.sceneAnimationClip = "";
+    }
+
+    private RawAnimation sceneAnimation() {
+        String clip = getSceneClip();
+        if (this.sceneAnimation == null || !clip.equals(this.sceneAnimationClip)) {
+            this.sceneAnimation = RawAnimation.begin().thenPlay(clip);
+            this.sceneAnimationClip = clip;
+        }
+        return this.sceneAnimation;
+    }
+
     private AnimationSet animations() {
         String definitionId = getDefinitionId();
         if (animationSet != null && definitionId.equals(this.animationPrefix)) {
@@ -198,9 +241,9 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
                 RawAnimation.begin().thenLoop(prefix + ANIMATION_SUFFIX_WALK),
                 RawAnimation.begin().thenLoop(prefix + ANIMATION_SUFFIX_RUN),
                 RawAnimation.begin().thenPlay(prefix + ANIMATION_SUFFIX_HURT),
-                // Позы статические (1 кадр), поэтому их нужно удерживать.
-                RawAnimation.begin().thenLoop(prefix + ANIMATION_SUFFIX_UNCONSCIOUS),
-                RawAnimation.begin().thenPlayAndHold(prefix + ANIMATION_SUFFIX_GOTUP)
+                // Падение проигрывается один раз, затем удерживается последний кадр.
+                RawAnimation.begin().thenPlayAndHold(prefix + ANIMATION_SUFFIX_UNCONSCIOUS),
+                RawAnimation.begin().thenPlay(prefix + ANIMATION_SUFFIX_RECOVERY)
         );
         return animationSet;
     }
@@ -211,7 +254,7 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
             RawAnimation run,
             RawAnimation hurt,
             RawAnimation unconscious,
-            RawAnimation gotup
+            RawAnimation recovery
     ) {}
 
     @Override
@@ -329,7 +372,7 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
         HeartboundMod.LOGGER.info("Heartbound: {} перешёл в UNCONSCIOUS", this.getUUID());
     }
 
-    /** Серверное восстановление: лечит и запускает gotup. */
+    /** Серверное восстановление: лечит и сразу возвращает в NORMAL (без gotup). */
     public void revive() {
         if (!(this.level() instanceof ServerLevel) || this.isRemoved()) {
             return;
@@ -344,7 +387,7 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
         this.setRunning(false);
         setHeadAngles(0.0F, 0.0F);
 
-        HeartboundMod.LOGGER.info("Heartbound: {} восстановлен (GETTING_UP)", this.getUUID());
+        HeartboundMod.LOGGER.info("Heartbound: {} начинает восстановление (GETTING_UP)", this.getUUID());
     }
 
     // ----- Голова -----
@@ -457,13 +500,20 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
                 }
             }
             case NORMAL -> {
-                double movedX = this.getX() - beforeX;
-                double movedZ = this.getZ() - beforeZ;
+                if (this.isInScene()) {
+                    this.getNavigation().stop();
+                    setWalking(false);
+                    setRunning(false);
+                    this.setDeltaMovement(0.0D, this.getDeltaMovement().y, 0.0D);
+                } else {
+                    double movedX = this.getX() - beforeX;
+                    double movedZ = this.getZ() - beforeZ;
 
-                boolean moving = movedX * movedX + movedZ * movedZ > MOVEMENT_EPSILON_SQR;
-                setWalking(moving);
-                setRunning(moving && this.runIntent);
-                updateHeadTracking();
+                    boolean moving = movedX * movedX + movedZ * movedZ > MOVEMENT_EPSILON_SQR;
+                    setWalking(moving);
+                    setRunning(moving && this.runIntent);
+                    updateHeadTracking();
+                }
             }
         }
     }
@@ -472,6 +522,10 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+        if (this.isInScene()) {
+            SceneManager.interruptCompanion(this);
+            return false;
+        }
         if (!this.isNormal()) {
             return false;
         }
@@ -517,6 +571,9 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (this.isInScene()) {
+            return InteractionResult.PASS;
+        }
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
@@ -547,6 +604,7 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
         builder.define(DATA_HEAD_PITCH, 0.0F);
         builder.define(DATA_OWNER, "");
         builder.define(DATA_ORDER, (byte) OrderState.FOLLOW.ordinal());
+        builder.define(DATA_SCENE_CLIP, "");
     }
 
     // ----- Сохранение -----
@@ -571,6 +629,8 @@ public class HeartboundCharacterEntity extends PathfinderMob implements GeoEntit
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        // Активная сцена не сохраняется: после загрузки персонаж ведёт себя обычно.
+        endScene();
 
         // Миграция старых миров: прежняя версия сущности сохраняла NoGravity=true.
         this.setNoGravity(false);

@@ -1,10 +1,13 @@
 package dev.heartbound.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.heartbound.character.instance.CharacterInstance;
 import dev.heartbound.character.instance.InstanceManager;
 import dev.heartbound.entity.CharacterPresenceManager;
 import dev.heartbound.entity.HeartboundCharacterEntity;
+import dev.heartbound.scene.SceneDefinition;
+import dev.heartbound.scene.SceneManager;
 import dev.heartbound.storage.HeartboundWorldData;
 import dev.heartbound.storage.HeartboundWorldDataProvider;
 import net.minecraft.commands.CommandSourceStack;
@@ -14,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -165,6 +169,137 @@ public class HeartboundCommands {
                                             "Восстановлено персонажей: " + targets.size()), true);
                                     return targets.size();
                                 })
+                        )
+                        .then(Commands.literal("scene")
+                                .then(Commands.literal("start")
+                                        .executes(ctx -> {
+                                            var source = ctx.getSource();
+                                            var player = source.getPlayerOrException();
+
+                                            if (!(player.level() instanceof ServerLevel level)) {
+                                                source.sendFailure(Component.literal("Ошибка уровня."));
+                                                return 0;
+                                            }
+
+                                            HeartboundCharacterEntity companion = level.getEntitiesOfClass(
+                                                            HeartboundCharacterEntity.class,
+                                                            player.getBoundingBox().inflate(16.0D),
+                                                            character -> character.isOwnedBy(player) && !character.isInScene()
+                                                    ).stream()
+                                                    .min(Comparator.comparingDouble(character -> character.distanceToSqr(player)))
+                                                    .orElse(null);
+
+                                            if (companion == null) {
+                                                source.sendFailure(Component.literal(
+                                                        "Рядом нет принадлежащей вам Рем."));
+                                                return 0;
+                                            }
+
+                                            String error = SceneManager.start(player, companion);
+                                            if (error != null) {
+                                                source.sendFailure(Component.literal(error));
+                                                return 0;
+                                            }
+
+                                            source.sendSuccess(() -> Component.literal(
+                                                    "Сцена запущена с " + companion.getUUID()), true);
+                                            return 1;
+                                        })
+                                )
+                                .then(Commands.literal("test")
+                                        .executes(ctx -> {
+                                            var source = ctx.getSource();
+                                            var player = source.getPlayerOrException();
+
+                                            if (!(player.level() instanceof ServerLevel level)) {
+                                                source.sendFailure(Component.literal("Ошибка уровня."));
+                                                return 0;
+                                            }
+
+                                            HeartboundCharacterEntity companion = level.getEntitiesOfClass(
+                                                            HeartboundCharacterEntity.class,
+                                                            player.getBoundingBox().inflate(16.0D),
+                                                            character -> character.isOwnedBy(player) && !character.isInScene()
+                                                    ).stream()
+                                                    .min(Comparator.comparingDouble(character -> character.distanceToSqr(player)))
+                                                    .orElse(null);
+
+                                            if (companion == null) {
+                                                source.sendFailure(Component.literal(
+                                                        "Рядом нет принадлежащей вам Рем."));
+                                                return 0;
+                                            }
+
+                                            String error = SceneManager.start(player, companion, SceneDefinition.test());
+                                            if (error != null) {
+                                                source.sendFailure(Component.literal(error));
+                                                return 0;
+                                            }
+
+                                            source.sendSuccess(() -> Component.literal(
+                                                    "Тестовая сцена запущена с " + companion.getUUID()), true);
+                                            return 1;
+                                        })
+                                )
+                                .then(Commands.literal("play")
+                                        .then(Commands.argument("id", StringArgumentType.string())
+                                                .executes(ctx -> {
+                                                    var source = ctx.getSource();
+                                                    var player = source.getPlayerOrException();
+                                                    String id = StringArgumentType.getString(ctx, "id");
+                                                    SceneDefinition definition = SceneDefinition.byId(id);
+
+                                                    if (definition == null) {
+                                                        source.sendFailure(Component.literal(
+                                                                "Сцена не найдена: " + id));
+                                                        return 0;
+                                                    }
+
+                                                    if (!(player.level() instanceof ServerLevel level)) {
+                                                        source.sendFailure(Component.literal("Ошибка уровня."));
+                                                        return 0;
+                                                    }
+
+                                                    HeartboundCharacterEntity companion = level.getEntitiesOfClass(
+                                                                    HeartboundCharacterEntity.class,
+                                                                    player.getBoundingBox().inflate(16.0D),
+                                                                    character -> character.isOwnedBy(player) && !character.isInScene()
+                                                            ).stream()
+                                                            .min(Comparator.comparingDouble(character -> character.distanceToSqr(player)))
+                                                            .orElse(null);
+
+                                                    if (companion == null) {
+                                                        source.sendFailure(Component.literal(
+                                                                "Рядом нет принадлежащей вам Рем."));
+                                                        return 0;
+                                                    }
+
+                                                    String error = SceneManager.start(player, companion, definition);
+                                                    if (error != null) {
+                                                        source.sendFailure(Component.literal(error));
+                                                        return 0;
+                                                    }
+
+                                                    source.sendSuccess(() -> Component.literal(
+                                                            "Сцена " + definition.id() + " запущена."), true);
+                                                    return 1;
+                                                })
+                                        )
+                                )
+                                .then(Commands.literal("stop")
+                                        .executes(ctx -> {
+                                            var source = ctx.getSource();
+                                            var player = source.getPlayerOrException();
+
+                                            if (!SceneManager.stop(player)) {
+                                                source.sendFailure(Component.literal("Активной сцены нет."));
+                                                return 0;
+                                            }
+
+                                            source.sendSuccess(() -> Component.literal("Сцена остановлена."), true);
+                                            return 1;
+                                        })
+                                )
                         )
                 )
         );

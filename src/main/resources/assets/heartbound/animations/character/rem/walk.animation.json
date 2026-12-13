@@ -1,0 +1,74 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.heartbound.rem.walk": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "root": {
+          "position": {
+            "vector": [
+              0,
+              "0.281+math.cos(query.anim_time*360*2)*0.228+math.sin(query.anim_time*360*2)*0.184",
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "vector": [
+              "-(0-1)*(1+math.cos(query.anim_time*360*2)*(0-0.8))",
+              "-math.sin(query.anim_time*360)*4",
+              "math.sin(query.anim_time*360-30)*3"
+            ]
+          }
+        },
+        "chest": {
+          "rotation": {
+            "vector": [
+              "-math.cos(query.anim_time*360*2)*0.8",
+              "-math.sin(query.anim_time*360)*(0-7)",
+              "math.sin(query.anim_time*360)*(0-2)"
+            ]
+          }
+        },
+        "arm_left": {
+          "rotation": {
+            "vector": [
+              "-math.sin(query.anim_time*360)*16",
+              0,
+              -11.5
+            ]
+          }
+        },
+        "arm_right": {
+          "rotation": {
+            "vector": [
+              "-math.sin(query.anim_time*360)*(0-16)",
+              0,
+              9
+            ]
+          }
+        },
+        "leg_left": {
+          "rotation": {
+            "vector": [
+              "-math.sin(query.anim_time*360)*(0-24)",
+              0,
+              -1.5
+            ]
+          }
+        },
+        "leg_right": {
+          "rotation": {
+            "vector": [
+              "-math.sin(query.anim_time*360)*24",
+              0,
+              1.5
+            ]
+          }
+        }
+      }
+    }
+  }
+}

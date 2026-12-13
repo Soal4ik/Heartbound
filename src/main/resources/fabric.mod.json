@@ -6,6 +6,9 @@
     "description": "A foundation for the Heartbound mod.",
     "icon": "assets/heartbound/icon.png",
     "environment": "*",
+    "mixins": [
+        "heartbound.client.mixins.json"
+    ],
     "entrypoints": {
         "main": [
             "dev.heartbound.HeartboundMod"
@@ -19,6 +22,7 @@
         "minecraft": "~26.3",
         "java": ">=25",
         "fabric-api": "*",
-        "geckolib": ">=5.5.7"
+        "geckolib": ">=5.5.7",
+        "player_animation_library": ">=1.2.7"
     }
 }
